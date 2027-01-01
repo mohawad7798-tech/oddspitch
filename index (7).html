@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<title>ماتش أوف أودز – ODDSPITCH</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#04110d;--p:#0a2119;--l:#1c5a43;--g:#2dffa0;--t:#e8fff4;--m:#8fb8a6;--r:#ff6370;--y:#ffd45c;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse 50% 30% at 10% 0,#2dffa033,transparent),radial-gradient(ellipse 50% 30% at 90% 0,#2dffa033,transparent),repeating-linear-gradient(90deg,#ffffff05 0 70px,transparent 70px 140px),var(--bg);color:var(--t);font:15px Cairo,system-ui,sans-serif;min-height:100vh}
+main{max-width:1150px;margin:auto;padding:12px}
+header{display:flex;gap:10px;align-items:center;flex-wrap:wrap}h1{margin:0;font-size:24px;font-weight:900}h3{margin:4px 0 8px}
+.box{background:var(--p);border:1px solid var(--l);border-radius:12px;padding:12px;margin:10px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(175px,1fr))}
+.two{display:grid;gap:12px;grid-template-columns:1fr 2fr}@media(max-width:760px){.two{grid-template-columns:1fr}}
+button,input,select,textarea{font:inherit;color:var(--t);background:#06170f;border:1px solid var(--l);border-radius:8px;padding:6px 10px;max-width:100%}
+button{cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}button:hover,:focus-visible{border-color:var(--g);outline:0}
+.go{background:var(--g);color:#02150c;font-weight:900}.on{box-shadow:0 0 12px var(--g);border-color:var(--g)}
+.card{text-align:center}.card b{display:block}.card i{font-size:32px;font-style:normal}
+small{color:var(--m)}.bad{color:var(--r)}.ok{color:var(--g)}
+.sp{border-color:var(--y);color:var(--y)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}td,th{padding:6px 8px;border-bottom:1px solid var(--l);text-align:start}
+td input{width:75px}textarea{width:100%;height:110px;direction:ltr}
+#toast{position:fixed;bottom:0;inset-inline:0;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));text-align:center;background:#000e;border-top:2px solid var(--y);z-index:9}#toast:empty{display:none}
+dialog{background:var(--p);color:var(--t);border:1px solid var(--r);border-radius:12px}
+</style><style>
+body{font-size:18px}main{max-width:1400px;padding:16px}h1{font-size:clamp(30px,5vw,46px)}h3{font-size:22px}header svg{width:70px;height:78px}small{font-size:15px}
+button,input,select{min-height:46px;padding:8px 14px}input[type=checkbox]{min-height:0}.box{padding:18px;margin:14px 0;border-radius:18px}
+nav.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding:8px 0}
+nav button{min-height:54px;font-weight:900;font-size:18px}
+.grid{gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr))}.grid button{min-height:100px}.card i{font-size:56px;display:block}.card b{font-size:20px}
+td,th{padding:12px}@media(min-width:761px){.two{grid-template-columns:minmax(270px,1fr) 3fr}}
+.chip{border:2px solid;border-radius:99px;padding:6px 14px;background:var(--p)}.ch{border:2px solid var(--c);border-inline-start-width:10px;font-size:20px;font-weight:700;padding:16px}.ch b{font-size:34px;color:var(--c);display:block}.ch.on{background:#14503a}
+.list{display:flex;flex-direction:column;gap:14px;text-align:start}.grid{gap:22px;grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr))}.card{padding:26px 20px;line-height:1.9;margin:0}.card small{display:block;margin:8px 0}dialog{width:min(640px,94vw);max-height:85vh;line-height:1.9;font-size:17px;border-color:var(--g)}
+</style></head><body><main id="app"></main><div id="toast" role="status"></div>
+<dialog id="dlg"><p id="msg"></p><div class="row"><button class="go" id="yes">تأكيد</button><button id="no">إلغاء</button></div></dialog>
+<script>
+// ====== إعدادات Supabase ======
+const SUPABASE_URL = 'https://gdngilxwlveoonblqwed.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_6zSli2oSePu94csR1mgCmQ_AL4unQBV';
+// ==============================
+
+const KEY='oddspitch2',COL=['#2dffa0','#5cd6ff','#ffd45c','#ff9a4d','#ff6370'];
+const T=[['KNOW المعرفة',1.1,1.4],['PREDICTION التوقع',1.5,2.2],['BET الرهان',1.8,3],['RISK الريسك',2.5,4.5],['HARDCORE الهاردكور',3.5,10]].map(a=>({name:a[0],min:a[1],max:a[2]}));
+const C=[['crowd','🏟️','المدرج Home Crowd',2000,1,1,0,0,0,'تشوف توقعات وكروت اللاعبين قبل ما تختار (يطبقها الأدمن)'],
+['yellow','🟨','الإنذار الأصفر',3500,1,1,0,0,1,'الخصم ما يلعبش أعلى من مستوى BET'],
+['var','📺','الفار VAR',5000,1,0,0,0,0,'يلغي خسارة الرهان، وتحدي احتياطي يحدده الأدمن'],
+['swap','🔁','تبديل الحظ Lucky Swap',6000,1,1,0,0,0,'يبدل توقعك عشوائيًا مع لاعب تاني'],
+['offside','🚩','مصيدة التسلل',7000,1,1,0,0,1,'لو الخصم غلط يخسر رهانه مرتين، ولو صح تخسر إنت رهانك زيادة'],
+['duel','⚔️','تحدي 1v1',8000,1,1,0,50,1,'الكسبان ياخد نسبة من رصيد الخسران'],
+['counter','⚡','الهجمة المرتدة',8500,1,1,0,2,0,'بعد خسارة: أودز ثابت 2.0x'],
+['press','🎯','الضغط العالي',9000,1,1,5000,10,1,'الخصم على أقل مستوى، وتسرق 10% من ربحه، وحد رهانك 5000'],
+['extra','⏱️','الوقت الإضافي',9500,1,2,0,0,0,'فرصة تانية بنص الرهان، ولو خسرت تخسر الضعف'],
+['derby','🏆','قوة الديربي',10000,2,2,0,0,0,'ربحك ×2 وخسارتك ×2']].map(a=>({id:a[0],fx:a[0],icon:a[1],name:a[2],price:a[3],w:a[4],l:a[5],wb:0,lp:0,tiers:'12345',cap:a[6],v:a[7],tg:a[8],desc:a[9],on:true}));
+const fresh=()=>({cfg:{start:1000,bonus:200,limit:3,spTier:3,spPct:20,pm:1},ch:[],tiers:T,cards:C,players:[],round:0,open:null,log:[],undo:null});
+const num=(v,d=0)=>Number.isFinite(+v)?+v:d,str=v=>String(v??'').slice(0,40),uid=()=>Math.random().toString(36).slice(2,9);
+function check(s){if(!s||!s.cfg||!Array.isArray(s.players)||!Array.isArray(s.cards)||!Array.isArray(s.tiers)||s.tiers.length!==5||!Array.isArray(s.log))throw 0;
+for(const k in s.cfg)s.cfg[k]=Math.max(0,num(s.cfg[k]));
+s.tiers.forEach(t=>{t.name=str(t.name);t.min=Math.max(1,num(t.min,1));t.max=Math.max(t.min,num(t.max,2))});
+s.cards.forEach(c=>{c.id=str(c.id).replace(/\W/g,'')||uid();c.icon=str(c.icon);c.name=str(c.name);c.tiers=str(c.tiers);for(const k of['price','w','l','wb','lp','cap'])c[k]=Math.max(0,num(c[k]))});
+s.players.forEach(p=>{p.id=str(p.id).replace(/\W/g,'')||uid();p.name=str(p.name);for(const k of['bal','bust','win','loss','used','profit','risk','bets'])p[k]=num(p[k])});
+s.round=num(s.round);s.cfg.bounty??=150;s.cfg.wk??=200;s.cfg.gold??=5;if(!s.v3){upgrade(s);s.v3=1}if(!s.v4){upgrade(s);s.cfg.pm=1;s.v4=1;delete s.pushed}s.vr=s.vr&&s.vr.q?{q:String(s.vr.q).slice(0,200),m:Math.max(1,num(s.vr.m,1))}:null;s.ch=(s.ch||[]).map(h=>({id:str(h.id).replace(/\W/g,''),q:String(h.q).slice(0,200),t:Math.min(4,Math.max(0,num(h.t))),m:Math.max(1,num(h.m,1)),sp:!!h.sp,end:num(h.end)}));s.cards.forEach(c=>{c.fx=str(c.fx);c.desc=String(c.desc||'').slice(0,200);c.v=num(c.v);c.tg=!!c.tg});if(s.open&&s.open.bets)for(const k in s.open.bets)if(!s.players.some(p=>p.id===s.open.bets[k].p))delete s.open.bets[k];return s}
+const store={load(){try{const r=localStorage.getItem(KEY);return check(r?JSON.parse(r):fresh())}catch(e){return check(fresh())}},save(s){try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){toast('⚠️ تعذر الحفظ على الجهاز، صدّر نسخة JSON')}}};
+const $=s=>document.querySelector(s),E=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let tt;function toast(m){$('#toast').textContent=m;clearTimeout(tt);tt=setTimeout(()=>$('#toast').textContent='',3500)}
+function ask(m,fn){$('#msg').textContent=m;$('#yes').onclick=()=>{$('#dlg').close();fn()};$('#dlg').showModal()}
+$('#no').onclick=()=>$('#dlg').close();
+let S=store.load(),f={p:'',h:'',s:100,c:'',g:'',a:'',n:''},flt='all',sort='bal';
+const out=p=>p.bust>=S.cfg.limit,live=()=>S.players.filter(p=>!out(p));
+let AC=JSON.parse(localStorage.getItem('oddspitch_acc')||'null'),ME=AC?AC.id:'';
+let EN=[],PIN=sessionStorage.getItem('oddspitch_pin')||'',ADMIN=false,sb=null,ready=false,last='',queue=Promise.resolve();
+
+const commit=()=>{
+  if(!ADMIN)return;
+  if(!ready){toast('⏳ استنى تحميل البيانات');return}
+  S.log=S.log.slice(0,60);if(act){(S.alog=S.alog||[]).unshift({t:Date.now(),a:act});S.alog=S.alog.slice(0,100);act=''}store.save(S);render();
+  const json=JSON.stringify({...S,undo:null});last=json;
+  if(sb){
+    queue=queue.then(async()=>{
+      const {error}=await sb.rpc('admin_save',{p:PIN,d:{...S,undo:null}});
+      if(error)toast('⚠️ التغيير موصلش لقاعدة البيانات، جرّب تاني');
+    });
+  }
+};
+
+let filled='';
+async function loadEntries(){
+  if(!sb)return;
+  if(!ADMIN&&!AC){EN=[];return render()}
+  const {data,error}=ADMIN?await sb.rpc('admin_entries',{p:PIN}):await sb.rpc('my_entries',{t:AC.token});
+  if(error||!data)return;
+  const prev=JSON.stringify(EN);EN=data.map(r=>({id:r.id,o:r.round_id,p:r.player_id,h:r.round_id!=='join'&&+r.stake===0?'__del':r.ch_id,k:r.ch_id,c:r.card_id,g:r.target_id,s:r.stake,a:r.answer}));
+  const x=mine();
+  absorb();buys();auto();if(JSON.stringify(EN)!==prev)render();
+}
+const joins=()=>EN.filter(x=>x.o==='join'),norm=n=>String(n).trim().replace(/\s+/g,' ').toLowerCase();
+const taken=n=>S.players.some(p=>norm(p.name)===norm(n));
+const waiting=()=>joins().filter(x=>!(S.joined||[]).includes(x.p)&&!S.players.some(p=>p.id===x.p)&&!taken(x.a));
+function absorb(){}
+function approve(pid,ok){const x=waiting().find(w=>w.p===pid);if(!x||!ready)return;(S.joined=S.joined||[]).push(pid);const name=str(x.a).trim(),id=str(pid).replace(/\W/g,'');
+if(ok&&name&&id)S.players.push({id,name,bal:S.cfg.start,bust:0,win:0,loss:0,used:0,profit:0,risk:0,bets:0});commit()}
+const requests=()=>ADMIN&&waiting().length?`<div class="box sp"><h3>طلبات انضمام</h3>${waiting().map(w=>`<div class="row"><b>${E(w.a)}</b><button class="go" data-a="yesjoin" data-i="${E(w.p)}">وافق</button><button data-a="nojoin" data-i="${E(w.p)}">ارفض</button></div>`).join('')}</div>`:'';
+const getState=async()=>{const r=await sb.rpc('get_state',{p:PIN,t:AC?AC.token:null});return{data:r.data?{data:r.data}:null,error:r.error}};
+function reveal(){const g=S.log.find(g=>g.at),p=S.players.find(x=>x.id===ME);if(ADMIN||!g||!p||localStorage.getItem('oddspitch_res')==g.at)return;const r=g.rows.find(r=>r.n===p.name);if(!r)return;localStorage.setItem('oddspitch_res',g.at);
+setTimeout(()=>popup(`<div style="text-align:center"><h2>${r.d>0?'🎉 مبروك!':'😅 المرة الجاية'}</h2><p style="font-size:48px" class="${r.d<0?'bad':'ok'}" dir="ltr">${r.d>0?'+':''}${num(r.d)}</p><p>رصيدك ${num(r.z)}</p><form method="dialog"><button class="go">تمام</button></form></div>`))}
+function week(){const t={},from=Date.now()-((new Date().getDay()+1)%7)*864e5-new Date().setHours(0,0,0,0)%1,start=new Date(from).setHours(0,0,0,0);S.log.filter(g=>g.at>=start).forEach(g=>g.rows.forEach(r=>t[r.n]=(t[r.n]||0)+num(r.d)));
+return `<div class="box sp"><h3>🏅 دوري الأسبوع (من السبت)</h3>${Object.entries(t).sort((a,b)=>b[1]-a[1]).map(([n,v],i)=>`<div>${i+1}. ${E(n)} <b dir="ltr">${v}</b></div>`).join('')||'لسه مفيش نتايج الأسبوع ده'}</div>`}
+const myId=()=>ME,own=(p,id)=>num(p&&p.inv&&p.inv[id]);
+let DV=localStorage.getItem('oddspitch_dev');if(!DV){DV=uid()+uid();localStorage.setItem('oddspitch_dev',DV)}
+const waitBuy=()=>EN.filter(x=>x.o==='shop'&&!(S.done||[]).includes(x.id));
+function upgrade(S){const U={crowd:{w:1.2,desc:'جمهورك معاك: ربحك ×1.2'},var:{cap:5000,desc:'يلغي خسارة الرهان مع رهان احتياطي، وأقصى رهان 5000'},duel:{v:20,desc:'الكسبان ياخد 20% من رصيد الخسران'},counter:{v:.5,desc:'بعد خسارة: أودز التحدي +0.5'},press:{price:9000},extra:{price:9500}};for(const c of S.cards)Object.assign(c,U[c.fx]||{});S.cfg.sb=150;S.cfg.ud=100}
+function buys(){if(!ADMIN||!ready)return;let n=0;if(!S.pushed){S.pushed=1;n++}for(const p of S.players)if(!p.gift){const g=['crowd','yellow','var','swap'],id=g[Math.random()*g.length|0];(p.inv=p.inv||{})[id]=own(p,id)+1;p.gift=1;n++}for(const x of waitBuy()){const p=S.players.find(q=>q.id===x.p),c=S.cards.find(k=>k.id===x.c&&k.on);if(!p)continue;(S.done=S.done||[]).push(x.id);n++;
+const hold=S.open?Object.values(S.open.bets).filter(b=>b.p===p.id).reduce((t,b)=>t+b.s,0):0;
+if(c&&p.bal-hold>=price(c)){p.bal-=price(c);(p.inv=p.inv||{})[c.id]=own(p,c.id)+1}}if(n)commit()}
+function shop(){const p=S.players.find(q=>q.id===ME);return `<div class="box"><h3>🛒 المتجر</h3><p>${p?`رصيدك <b class="ok">${p.bal}</b>`:'ادخل بحسابك من تبويب الملعب عشان تشتري'}</p><div class="grid">${S.cards.filter(c=>c.on).map(c=>`<div class="box card"><i>${E(c.icon)}</i><b>${E(c.name)}</b><small>${fx(c)}</small><p class="ok">${price(c)} PTS</p>${p?`<p>في مخزونك: ${own(p,c.id)}</p>${own(p,c.id)?`<p><button class="${f.c===c.id?'on':''}" data-a="card" data-i="${c.id}">${f.c===c.id?'✅ مفعّل (دوس للإلغاء)':'استخدمه في رهانك الجاي'}</button></p>`:''}${waitBuy().some(x=>x.p===ME&&x.c===c.id)?'⏳ جاري الانتظار':`<button class="go" data-a="buy" data-i="${c.id}" ${p.bal>=price(c)?'':'disabled'}>اشتري</button>`}`:''}</div>`).join('')}</div></div>`}
+function me(){const p=S.players.find(q=>q.id===ME);if(!p)return '<div class="box">ادخل بحسابك الأول.</div>';const o=S.open;
+const now=o?S.ch.map(h=>{const e=EN.find(x=>x.id===ME+'_'+o.id+'_'+h.id&&x.h!=='__del');return `<div>${e?(o.bets[ME+'_'+h.id]?'✅ اتقبل':'⏳ جاري الانتظار'):'⬜ لسه ما لعبتش'} — ${E(h.q)}${e?' ('+num(e.s)+')':''}</div>`}).join(''):'مفيش جولة مفتوحة';
+const old=S.log.flatMap(g=>g.rows.filter(r=>r.n===p.name).map(r=>`<div class="box">الجولة ${g.r} | ${E(r.c)}<br><small>${E(r.t)}</small><br><b class="${r.d<0?'bad':'ok'}">${num(r.d)}</b> | الرصيد بعدها ${num(r.z)}</div>`)).join('');
+return `<div class="box"><h3>${E(p.name)} — ${p.bal} PTS</h3><p>لقبك: <b>${title(p)[0]}</b> <small>${title(p)[1]}</small></p><p>فوز ${p.win} | خسارة ${p.loss} | كروت مستخدمة ${p.used}</p><div class="row"><button data-a="chpin">🔐 غيّر الرمز السري</button><button data-a="out">🚪 تسجيل خروج</button></div>${now}</div>${old||'<div class="box">لسه مفيش تاريخ.</div>'}`}
+function urgent(){const h=S.ch.filter(h=>h.sp);if(!S.open||!h.length||Date.now()>S.open.end)return '';
+const k='oddspitch_seen',id=S.open.id+h.map(x=>x.id).join();if(!ADMIN&&localStorage.getItem(k)!==id){localStorage.setItem(k,id);setTimeout(()=>{const d=document.createElement('dialog');d.innerHTML=`<h2>🚨 تحدي طارئ!</h2>${h.map(x=>`<p>${E(x.q)} <b class="ok">${x.m}x</b></p>`).join('')}<form method="dialog"><button class="go">يلا</button></form>`;d.onclose=()=>d.remove();document.body.append(d);d.showModal();if(navigator.vibrate)navigator.vibrate(300)})}
+return `<div class="box sp" style="border-width:3px;box-shadow:0 0 18px var(--y)"><h3>🚨 تحدي طارئ</h3>${h.map(x=>`<div>${E(x.q)} <b class="ok">${x.m}x</b></div>`).join('')}</div>`}
+const mine=()=>S.open&&EN.find(x=>x.id===ME+'_'+S.open.id+'_'+f.h);
+const sig=x=>JSON.stringify([x.h,x.c||'',x.g||'',+x.s,x.a||'']);
+async function join(isNew){
+  const n=$('#jn').value.trim(),pw=$('#jp').value;
+  if(!sb)return toast('⚠️ Supabase مش متصل');
+  if(!n||pw.length<4)return toast('اكتب الاسم ورمز 4 خانات على الأقل');
+  const {data,error}=await sb.rpc('auth',{n,pw,is_new:isNew,d:DV});
+  if(error)return toast(error.message==='device'?'الجهاز ده مربوط بحساب تاني':isNew?'الاسم متسجل قبل كده':'الاسم أو الرمز غلط');
+  localStorage.setItem('oddspitch_acc',JSON.stringify(data));location.reload();
+}
+async function put(row){
+  const {error}=await sb.rpc('place_bet',{t:AC.token,ch:row.ch_id,card:row.card_id||'',target:row.target_id||'',amount:row.stake||0,ans:row.answer||''});
+  if(error&&error.message==='denied'){localStorage.removeItem('oddspitch_acc');location.reload();return false}
+  if(error){toast(error.message==='deadline'?'⛔ الديد لاين قفل':'⚠️ الرهان متقبلش');return false}
+  await loadEntries();return true;
+}
+// نفس قواعد addBet، علشان اللاعب يعرف المشكلة قبل الإرسال
+function why(){
+  const p=live().find(x=>x.id===myId()),h=S.ch.find(x=>x.id===f.h),c=S.cards.find(x=>x.id===f.c&&x.on),n=Math.floor(num(f.s)),cost=0;
+  if(!p)return 'اختار اسمك';if(c&&!own(p,c.id))return 'اشتري الكارت من المتجر الأول';if(!h)return 'اختار التحدي';if(n<1)return 'أقل رهان 1';
+  const lim=limitOf(p.id);if(h.t>lim)return 'عليك كارت بيمنعك من المستوى ده';
+  if(c){if(!c.tiers.includes(h.t+1))return 'الكارت غير مسموح في المستوى ده';if(c.cap&&n>c.cap)return 'حد رهان الكارت '+c.cap;
+    if(c.tg&&(!f.g||f.g===p.id))return 'اختار الخصم';
+    if(c.fx==='counter'){const l=S.log.flatMap(g=>g.rows).find(r=>r.n===p.name&&r.won!==undefined);if(!l||l.won)return 'المرتدة بعد خسارة بس'}}
+  const oth=used(p.id,h.id);if(c&&oth.some(b=>b.c))return 'كارت واحد بس في الجولة';if(n+cost+held(oth)>p.bal)return `الرصيد لا يكفي مع رهاناتك التانية`;
+  if(S.open.special){if(h.t<Math.min(S.cfg.spTier-1,lim))return 'التحدي الخاص محتاج مستوى أعلى';const need=Math.min(Math.ceil(p.bal*S.cfg.spPct/100),p.bal-cost,c&&c.cap||Infinity);if(n<need)return 'أقل رهان '+need}
+  return '';
+}
+function preview(){
+  const h=S.ch.find(x=>x.id===f.h),c=S.cards.find(x=>x.id===f.c&&x.on),n=Math.floor(num(f.s)),e=why();
+  if(e)return `<span class="bad">${e}</span>`;
+  const m=c&&c.fx==='counter'?+(h.m+(c.v||.5)).toFixed(2):h.m,cost=0;
+  return `<span class="ok">لو كسبت: +${Math.round(n*(m-1)*(c?c.w:1)-cost)}</span> | <span class="bad">لو خسرت: −${Math.round(n*(c?c.l:1)+cost)}</span> (${m}x${c?'، شامل تمن الكارت '+cost:''})${c?`<br><small>${E(c.icon+c.name)}: ${fx(c)}</small>`:''}`;
+}
+
+async function connect(){
+  const hasSb=window.supabase&&SUPABASE_URL&&SUPABASE_ANON_KEY&&!SUPABASE_ANON_KEY.includes('PUT_YOUR_ANON_KEY');
+  if(!hasSb){
+    ready=true;
+    toast('⚠️ مفيش اتصال بالسيرفر، اتأكد من النت وحدّث الصفحة');
+    return render();
+  }
+  sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{global:{fetch:(u,o={})=>fetch(u,{method:o.method,body:o.body,headers:Object.fromEntries(new Headers(o.headers))})}});
+
+  const {data,error}=await getState();
+  if(data&&data.data){
+    try{const j=JSON.stringify(data.data);last=j;S=check(data.data);store.save(S);}catch(e){}
+  }else if(error){
+    toast('⚠️ تعذر الاتصال بـ Supabase، راجع الـ URL والـ Key والجدول');
+  }
+  ready=true;
+  if(PIN)ADMIN=(await sb.rpc('is_admin',{p:PIN})).data===true;
+  await loadEntries();
+  render();
+  if(AC&&(await sb.rpc('must_change',{t:AC.token})).data===true)newPin(true);
+
+  sb.channel('oddspitch-room')
+    .on('postgres_changes',{event:'*',schema:'public',table:'game_state',filter:'id=eq.main'},payload=>{
+      if(!payload.new||!payload.new.data)return;
+      const j=JSON.stringify(payload.new.data);
+      if(j===last)return;
+      try{const u=S.undo;S=check(payload.new.data);if(ADMIN)S.undo=last?null:u;last=j;store.save(S);render();loadEntries();}catch(e){}
+    })
+    .on('postgres_changes',{event:'*',schema:'public',table:'entries'},()=>{
+      loadEntries();
+    })
+    .subscribe();
+}
+
+window.send=async()=>{
+  if(!S.open)return toast('مفيش جولة مفتوحة');
+  if(!sb)return toast('⚠️ اربط Supabase الأول');
+  const e=why();if(e)return toast(e);
+  const id=myId(),c=S.cards.find(x=>x.id===f.c&&x.on),n=f.n.trim().slice(0,100);
+  localStorage.setItem('oddspitch_me',id);
+  const answer=[f.a.trim().slice(0,200),n&&'📝 '+n].filter(Boolean).join('\n');
+  if(await put({ch_id:f.h,card_id:c?c.id:'',target_id:c&&c.tg?f.g:'',stake:Math.floor(+f.s),answer})){if(c){f.c='';localStorage.removeItem('oddspitch_card');render()}toast('✅ الرهان اتبعت. تقدر تعدله لحد الديد لاين')}
+};
+
+async function toggleAdmin(){
+  if(ADMIN){sessionStorage.removeItem('oddspitch_pin');location.reload();return}
+  const d=popup(`<h3>👑 دخول صاحب اللعبة</h3><p><input id="op" type="password" placeholder="الرمز السري"></p><div class="row"><button class="go" id="ok">دخول</button><button id="x">إلغاء</button></div><p class="bad" id="er"></p>`);
+  d.querySelector('#x').onclick=()=>d.close();
+  d.querySelector('#ok').onclick=async()=>{const er=d.querySelector('#er');if(!sb){er.textContent='مفيش اتصال بقاعدة البيانات، حدّث الصفحة';return}
+    const key=d.querySelector('#op').value.trim()+'|'+DV,{data,error}=await sb.rpc('is_admin',{p:key});
+    if(error){er.textContent='خطأ من قاعدة البيانات: '+error.message;return}
+    if(data!==true){er.textContent='الرمز غلط، أو الجهاز ده مش لابتوب صاحب اللعبة';return}
+    PIN=key;sessionStorage.setItem('oddspitch_pin',key);const st=await getState();try{if(st.data)S=check(st.data.data)}catch(e){}ADMIN=true;d.close();await loadEntries();render();toast('👑 أهلًا يا صاحب اللعبة')};
+}
+function popup(h){const d=document.createElement('dialog');d.innerHTML=h;d.onclose=()=>d.remove();document.body.append(d);d.showModal();return d}
+function newPin(forced){const d=popup(`<h3>🔐 ${forced?'غيّر الرمز المؤقت':'تغيير الرمز'}</h3><p><input id="np" type="password" placeholder="الرمز الجديد (4 خانات على الأقل)"></p><p><input id="np2" type="password" placeholder="اكتبه تاني"></p><div class="row"><button class="go" id="save">حفظ</button><button id="later">بعدين</button></div><p class="bad" id="pe"></p>`);
+d.querySelector('#later').onclick=()=>d.close();
+d.querySelector('#save').onclick=async()=>{const a=d.querySelector('#np').value,e=d.querySelector('#pe');if(a.length<4||a!==d.querySelector('#np2').value){e.textContent='الرمزين لازم يتطابقوا و4 خانات على الأقل';return}
+const r=await sb.rpc('change_pin',{t:AC.token,newpin:a});if(r.data!==true){e.textContent='ما اتحفظش، جرّب تاني';return}d.close();toast('✅ الرمز اتغير')}}
+function help(){popup(`<h2>⚽ ماتش أوف أودز</h2><p>لعبة توقعات كورة بنقاط وهمية. اللي يجمع أكتر رصيد يتصدر.</p>
+<h3>إزاي تلعب؟</h3><ol><li>اعمل حساب، وتدخل اللعبة على طول.</li><li>من «الملعب» اختار تحدي، اكتب رهانك، وابعت. تقدر تلعب كذا تحدي.</li><li>عدّل رهانك براحتك لحد الديد لاين.</li><li>بعد التسوية شوف نتيجتك في «سجلي».</li></ol>
+<h3>الحسبة</h3><p>لو كسبت: ربحك = الرهان × (الأودز − 1). لو خسرت: الرهان بيروح.<br>مثال: 100 على 2x، تكسب 100 أو تخسر 100.</p>
+<h3>المستويات</h3>${S.tiers.map((t,n)=>`<div>${badge(n)} <b>${E(t.name)}</b>: ${INFO[n]}</div>`).join('')}
+<h3>خد بالك</h3><ul><li>كل لاعب ليه كارت هدية. العب 3 تحديات في جولة وخد +100. وفيه دوري أسبوعي.</li><li>التحدي الخاص إجباري: اللي ما يشاركش بيتخصم منه ${S.cfg.spPct}% من رصيده.</li><li>البداية ${S.cfg.start}، وكل جولة +${S.cfg.bonus}.</li><li>رصيدك يوصل صفر ${S.cfg.limit} مرات = خروج.</li><li>3 مكاسب ورا بعض = +${S.cfg.sb}، وأقل رصيد ياخد +${S.cfg.ud}.</li><li>👑 صيد المتصدر: لو صاحب أعلى رصيد خسر الجولة، كل اللي كسب فيها ياخد +${S.cfg.bounty}.</li><li>🌟 كل ${S.cfg.gold||'—'} جولات فيه جولة ذهبية: مكسب الرهان ×1.5.</li><li>⚔️ كل أسبوع ليك منافس، والأعلى نقاط ياخد +${S.cfg.wk}.</li><li>🏷️ لقبك في «الترتيب» بيتغير حسب لعبك.</li><li>كارت واحد في الجولة، تشتريه من «المتجر» ويفضل في مخزونك، وتفعّله من «المتجر» لو عايز (اختياري).</li></ul><form method="dialog"><button class="go">فهمت</button></form>`)}
+
+let warned;setInterval(()=>{const e=$('#cd'),o=S.open;if(!e)return;if(!o||!o.end){e.textContent='مفيش جولة مفتوحة';return}
+const now=Date.now(),t=(now<o.start?o.start:o.end)-now,x=Math.max(0,Math.floor(t/1000));
+e.textContent=t<=0?'⛔ انتهى الديد لاين، جاري الانتظار للتسوية':`${now<o.start?'يبدأ بعد':'⏳ باقي'} ${Math.floor(x/3600)}:${String(Math.floor(x/60)%60).padStart(2,'0')}:${String(x%60).padStart(2,'0')}`;
+if(now>=o.start&&t>0&&t<300000&&warned!==o.id){warned=o.id;toast('⚠️ أقل من 5 دقايق على القفل')}},1000);
+setInterval(()=>{if(ADMIN&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName))loadEntries()},10000);
+
+setInterval(async()=>{if(!sb||(!AC&&!ADMIN)||['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName))return;const {data}=await getState();if(!data||!data.data)return;if(!ADMIN)loadEntries();let n;try{n=check(data.data)}catch(e){return}
+if(ADMIN){const add=n.players.filter(p=>!S.players.some(x=>x.id===p.id)&&!(S.removed||[]).includes(p.id));if(add.length){S.players.push(...add);render()}}else{const u=S.undo;if(JSON.stringify({...n,undo:0})!==JSON.stringify({...S,undo:0})){S=n;S.undo=u;render()}}},5000);
+function setBal(p,v){v=Math.max(0,Math.round(v));if(v===0&&p.bal>0)p.bust++;p.bal=v}
+function start(special){const t1=Date.parse($('#t1').value)||Date.now(),t2=Date.parse($('#t2').value);if(!(t2>t1&&t2>Date.now()))return toast('حدد وقت نهاية صحيح');if(!live().length)return toast('ضيف لاعبين الأول من الإدارة');duels();const before=JSON.stringify(S.players);S.lastRound=S.round;live().forEach(p=>p.bal+=S.cfg.bonus);const low=live().length>1?live().reduce((a,b)=>b.bal<a.bal?b:a):null;if(low)low.bal+=S.cfg.ud;S.round++;S.open={ud:low?low.id:'',start:t1,end:t2,id:uid(),special,bets:{},before};const top=[...live()].sort((a,b)=>b.bal-a.bal);S.open.king=top.length>1&&top[0].bal>top[1].bal?top[0].id:'';f.p=f.h=f.c=f.g=f.a=f.n='';commit()}
+const of=pid=>Object.values(S.open.bets).filter(b=>b.p===pid),used=(pid,h)=>of(pid).filter(b=>b.h!==h),held=a=>a.reduce((t,b)=>t+b.s+(b.c?b.c.price:0),0),price=c=>Math.round(c.price*S.cfg.pm),limitOf=id=>Object.values(S.open.bets).reduce((m,b)=>b.c&&b.tg===id?Math.min(m,b.c.fx==='yellow'?2:b.c.fx==='press'?0:4):m,4);
+function addBet(){const p=live().find(x=>x.id===f.p),h=S.ch.find(x=>x.id===f.h),c=S.cards.find(x=>x.id===f.c&&x.on),s=Math.floor(num(f.s));
+if(!p)return toast('اختار لاعب');if(!h)return toast('اختار تحدي (ضيفه من الإدارة)');if(s<1)return toast('أقل رهان 1');
+let m=h.m;if(h.t>limitOf(p.id))return toast('اللاعب عليه كارت بيمنعه من المستوى ده');
+if(c){if(!c.tiers.includes(h.t+1))return toast('الكارت غير مسموح في المستوى ده');if(c.cap&&s>c.cap)return toast('حد رهان الكارت '+c.cap);
+if(c.tg){if(!f.g||f.g===p.id)return toast('اختار الخصم');if(of(f.g).some(o=>(c.fx==='yellow'&&o.t>2)||(c.fx==='press'&&o.t>0)))return toast('الخصم سجّل مستوى أعلى، احذف رهانه الأول')}
+if(c.fx==='counter'){const lastR=S.log.flatMap(g=>g.rows).find(r=>r.n===p.name&&r.won!==undefined);if(!lastR||lastR.won)return toast('المرتدة بعد خسارة بس');m=+(h.m+(c.v||.5)).toFixed(2)}}
+if(c&&!own(p,c.id))return toast('الكارت مش في مخزونه');const cost=0;const oth=used(p.id,h.id);if(c&&oth.some(b=>b.c))return toast('كارت واحد بس في الجولة');if(s+cost+held(oth)>p.bal)return toast('الرصيد لا يكفي مع رهاناته التانية');
+if(S.open.special){const top=Math.min(S.cfg.spTier-1,limitOf(p.id));if(h.t<top)return toast('التحدي الخاص محتاج مستوى أعلى');const need=Math.min(Math.ceil(p.bal*S.cfg.spPct/100),p.bal-cost,c&&c.cap||Infinity);if(s<need)return toast('أقل رهان '+need)}
+S.open.bets[p.id+'_'+h.id]={p:p.id,h:h.id,t:h.t,m,q:h.q,s,c:c?{...c,price:cost}:null,tg:c&&c.tg?f.g:'',res:'',ans:f.n.trim()?'📝 '+f.n.trim().slice(0,100):''};f.p=f.c=f.g=f.n='';commit()}
+function settle(){const B=JSON.parse(JSON.stringify(S.open.bets)),ids=Object.keys(B),P=id=>S.players.find(x=>x.id===B[id].p),keys=g=>ids.filter(i=>B[i].p===g);
+const absent=S.open.special?live().filter(p=>p.bal>0&&!keys(p.id).length&&JSON.parse(S.open.before).some(x=>x.id===p.id)):[];
+if(pend().some(x=>S.open.bets[x.p+'_'+x.k]))return toast('فيه تعديل أو إلغاء من لاعب، اقبله أو ارفضه الأول');if(!ids.length)return toast('مفيش رهانات');if(ids.some(i=>!B[i].res))return toast('حدد كل النتايج');
+if(S.vr&&ids.some(i=>B[i].res==='l'&&B[i].c&&B[i].c.fx==='var'&&!B[i].br))return toast('حدد نتيجة الرهان الاحتياطي');
+if(ids.some(i=>B[i].tg&&!keys(B[i].tg).length))return toast('الخصم المستهدف لازم يسجل رهان');
+const undo=JSON.stringify({...S,undo:null}),d={},note={},win=b=>b.res!=='l';
+for(const id of ids)if(B[id].c&&B[id].c.fx==='swap'){const o=ids.filter(x=>B[x].p!==B[id].p);if(o.length){const j=o[Math.random()*o.length|0];for(const k of['t','m','q','res'])[B[id][k],B[j][k]]=[B[j][k],B[id][k]];note[id]='تبديل مع '+P(j).name}}
+for(const id of ids){const b=B[id],c=b.c||{price:0,w:1,l:1};
+d[id]=Math.round((b.res==='w'?b.s*(b.m-1)*c.w:b.res==='x'?b.s/2*(b.m-1):-b.s*c.l)-c.price)}
+if(isGold())for(const id of ids)if(d[id]>0)d[id]=Math.round(d[id]*1.5);
+for(const id of ids){const b=B[id];if(b.c&&b.c.fx==='var'&&b.res==='l'&&S.vr&&b.br==='w'){const x=Math.round(b.s*(S.vr.m-1));d[id]+=x;note[id]=(note[id]?note[id]+' | ':'')+'الاحتياطي كسب +'+x}}
+for(const id of ids){const b=B[id],c=b.c,g=b.tg;if(!g)continue;const gk=keys(g),o={s:gk.reduce((t,k)=>t+B[k].s,0),res:gk.reduce((t,k)=>t+d[k],0)>0?'w':'l',m:1},gain=gk.reduce((t,k)=>t+Math.max(0,d[k]),0);
+if(c.fx==='offside'){if(win(o))d[id]-=b.s;else d[gk[0]]-=o.s}
+if(c.fx==='duel'&&win(b)!==win(o)){const [a,z]=win(b)?[id,gk[0]]:[gk[0],id],x=Math.round(P(z).bal*c.v/100);d[a]+=x;d[z]-=x}
+if(c.fx==='press'&&win(o)){const x=Math.max(0,Math.round(gain*c.v/100));d[id]+=x;d[gk[0]]-=x}}
+const rows=[...new Set(ids.map(i=>B[i].p))].map(pid=>{const k=keys(pid),p=P(k[0]),old=p.bal,sum=k.reduce((t,i)=>t+d[i],0);p.st=sum>0?num(p.st)+1:0;let extra=0;if(p.st>=3){extra=S.cfg.sb;p.st=0}const mis=k.length>=3?100:0;setBal(p,old+sum+extra+mis);const n=p.bal-old;
+for(const i of k){p[win(B[i])?'win':'loss']++;p.used+=B[i].c?1:0;if(B[i].c)(p.inv=p.inv||{})[B[i].c.id]=Math.max(0,own(p,B[i].c.id)-1);p.risk+=B[i].m;p.bets++}p.profit+=n;
+return{n:p.name,won:sum>0,c:k.map(i=>B[i].c&&B[i].c.name).find(Boolean)||'—',t:k.map(i=>{const b=B[i];return `${b.q} | ${b.s} @ ${b.m}x | ${b.res==='l'?'خسر':'كسب'}${b.c?' | كارت −'+b.c.price:''}${note[i]?' | '+note[i]:''} ⇒ ${d[i]}`}).join(' ؛ ')+(mis?' ؛ 🎯 مهمة 3 تحديات +100':'')+(extra?` ؛ 🔥 سلسلة 3 مكاسب +${extra}`:''),d:n,a:old,z:p.bal}});
+for(const p of absent){const old=p.bal,x=Math.ceil(old*S.cfg.spPct/100);setBal(p,old-x);p.profit-=x;rows.push({n:p.name,won:false,c:'—',t:'ما شاركش في التحدي الخاص (خصم إجباري)',d:p.bal-old,a:old,z:p.bal})}
+const kp=S.players.find(x=>x.id===S.open.king),kr=kp&&rows.find(r=>r.n===kp.name),bt=S.cfg.bounty;
+if(bt&&kr&&kr.d<0)for(const r of rows){if(r===kr||!r.won)continue;const p=S.players.find(x=>x.name===r.n);p.bal+=bt;p.profit+=bt;r.d+=bt;r.z=p.bal;r.t+=` ؛ 👑 صيد المتصدر +${bt}`}
+const pk={};for(const b of Object.values(S.open.bets)){const x=pk[b.h]||(pk[b.h]={q:b.q,n:0,w:0});x.n++;if(b.res!=='l')x.w++}
+S.log.unshift({at:Date.now(),r:S.round,sp:S.open.special,rows,picks:Object.values(pk)});S.open=null;S.undo=undo;commit();absorb()}
+const shield=`<svg width="54" height="60" viewBox="0 0 54 60" aria-label="ODDSPITCH"><path d="M27 2 51 11v19c0 15-10 23-24 28C13 53 3 45 3 30V11Z" fill="#0a2119" stroke="#2dffa0" stroke-width="3"/><circle cx="27" cy="26" r="12" fill="none" stroke="#e8fff4" stroke-width="2"/><path d="m27 20 6 4-2 7h-8l-2-7Z" fill="#2dffa0"/><text x="27" y="48" text-anchor="middle" font-size="9" fill="#ffd45c" font-weight="900">ODDS</text></svg>`;
+const badge=i=>`<svg width="22" height="22" viewBox="0 0 24 24" style="filter:drop-shadow(0 0 5px ${COL[i]});vertical-align:middle"><path d="M12 1 22 7v10l-10 6L2 17V7Z" fill="${COL[i]}"/><text x="12" y="16" text-anchor="middle" font-size="11" font-weight="900" fill="#02150c">${i+1}</text></svg>`;
+const opt=(v,l,s)=>`<option value="${v}" ${String(v)===String(s)?'selected':''}>${E(l)}</option>`;
+const fx=c=>E(c.desc)||`ربح ×${c.w}${c.wb?' +'+c.wb:''}، خسارة ×${c.l}${c.lp?' +'+c.lp:''}${c.cap?`، حد ${c.cap}`:''}، مستويات ${E(c.tiers)}`;
+const table=(h,r)=>`<div class="scroll"><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${r.join('')}</table></div>`;
+const pend=()=>S.open?EN.filter(x=>{if(x.o!==S.open.id||!live().some(p=>p.id===x.p)||(S.open.rej||[]).includes(x.id+sig(x)))return false;const b=S.open.bets[x.p+'_'+x.k];return b?!!b.sig&&b.sig!==sig(x):x.h!=='__del'}):[];
+function accept(i){const x=pend()[i];if(!x)return;const K=x.p+'_'+x.k,old=S.open.bets[K];delete S.open.bets[K];
+if(x.h==='__del')return commit();
+Object.assign(f,{p:x.p,h:x.h,c:x.c,g:x.g,s:x.s,n:''});addBet();const b=S.open.bets[K];
+if(b){b.ans=String(x.a||'').slice(0,320);b.sig=sig(x);commit()}else if(old){S.open.bets[K]=old;render()}}
+const tried=new Set();
+function auto(){if(!ADMIN||!ready||!S.open)return;const keep={...f};for(let n=0;n<60;n++){const l=pend(),i=l.findIndex(x=>!tried.has(x.id+sig(x)));if(i<0)break;const k=l[i].id+sig(l[i]);accept(i);if(pend().some(y=>y.id+sig(y)===k))tried.add(k)}Object.assign(f,keep)}
+const inbox=()=>pend().map((x,i)=>{const h=S.ch.find(h=>h.id===x.h),c=S.cards.find(c=>c.id===x.c),g=S.players.find(p=>p.id===x.g);return `<div class="row box sp"><b>${E(S.players.find(p=>p.id===x.p).name)}</b><span>${x.h==='__del'?'🗑️ طلب إلغاء الرهان':(S.open.bets[x.p+'_'+x.k]?'✏️ تعديل: ':'')+E(h?h.q:'؟')+' | رهان '+num(x.s)}${c?' | '+E(c.icon+c.name):''}${g?' ضد '+E(g.name):''}${x.a?' | إجابته: '+E(x.a):''}</span><button class="go" data-a="accept" data-i="${i}">اقبل</button><button data-a="reject" data-i="${i}">ارفض</button></div>`}).join('');
+function form(o){
+  const id=myId(),p=S.players.find(x=>x.id===id),x=mine(),w=waiting().find(j=>j.p===ME);
+  if(!p)return w?`<p class="sp">⏳ ${E(w.a)}، تسجيلك وصل. حدّث الصفحة لو لسه ما ظهرتش.</p>`:
+  `<h3>حسابك</h3><div class="row"><input id="jn" placeholder="اسمك" maxlength="40"><input id="jp" type="password" placeholder="الرمز السري"><button class="go" data-a="login">دخول</button><button data-a="join">حساب جديد</button></div>`;
+  const who=`<p>👤 <b>${E(p.name)}</b> (${p.bal} PTS) ${id!==ME&&!x?'<button data-a="notme">مش أنا</button>':''}</p>`;
+  if(!o)return who+'مستنيين الجولة الجاية';
+  if(out(p))return who+'<p class="bad">إنت مقصى</p>';
+  if(f.c&&!own(p,f.c))f.c='';
+  const c=S.cards.find(k=>k.id===f.c&&k.on),lim=limitOf(id),bet=o.bets[id+'_'+f.h],del=x&&x.h==='__del';
+  const rej=x&&(o.rej||[]).includes(x.id+sig(x));
+  const st=rej?'<p class="bad">❌ الأدمن رفض آخر طلب</p>':x&&!(del&&!bet)&&(!bet||bet.sig!==sig(x))?`<p class="sp">⏳ ${del?'طلب الإلغاء':'رهانك'} مستني الأدمن</p>`:bet?`<p class="ok">✅ رهانك اتسجل: ${E(bet.q)} (${bet.m}x) بـ ${bet.s}${bet.c?' '+E(bet.c.icon+bet.c.name):''}</p>`:'';
+  return `<h3>الجولة ${S.round}${o.special?' ⭐ تحدي خاص':''}</h3><p><b>1) اختار التحدي</b> <small>تقدر تلعب كذا تحدي: اختار وابعت، وبعدين اختار غيره</small></p>${S.tiers.map((t,n)=>true?`<button data-a="lvl" data-i="${n}" style="display:block;width:100%;margin:10px 0;border:2px solid ${COL[n]};color:${COL[n]};font-size:22px;font-weight:900">${badge(n)} ${E(t.name)} ${OPEN===n?'▲':'▼'}</button><div class="list" ${OPEN===n?'':'style="display:none"'}>${S.ch.filter(h=>h.t===n).map(h=>{const no=h.t>lim?'🚫 ممنوع بكارت خصم':o.special&&h.t<Math.min(S.cfg.spTier-1,lim)?`🔒 الخاص من مستوى ${S.cfg.spTier}`:c&&!c.tiers.includes(h.t+1)?'🔒 الكارت لا يسمح':'';return `<button style="--c:${COL[n]}" class="ch ${f.h===h.id?'on':''}" data-a="pick" data-i="${h.id}" ${no?'disabled':''}>${E(h.q)}<br><b class="ok">${h.m}x</b> <small>${E(S.tiers[h.t].name)} ${no}</small></button>`}).join('')}</div>`:'').join('')||'<small>لسه مفيش تحديات</small>'}
+  ${who}${st}${EN.filter(e=>e.p===id&&e.o===o.id&&e.h!=='__del').map(e=>`<div>• ${E((S.ch.find(h=>h.id===e.h)||{}).q||'')} — ${e.s} ${o.bets[id+'_'+e.k]?'✅ اتقبل':'⏳ جاري الانتظار'}</div>`).join('')}<p><b>2) رهانك</b></p>${c?`<p class="sp">الكارت المفعّل: ${E(c.icon+c.name)} <button data-a="card" data-i="${c.id}">إلغاء الكارت</button></p>`:''}
+  <div class="row">${c&&c.tg?`<select data-f="g">${opt('','اختار الخصم',f.g)}${live().filter(q=>q.id!==id).map(q=>opt(q.id,q.name,f.g)).join('')}</select>`:''}<label>الرهان <input type="number" data-f="s" value="${E(f.s)}" style="width:90px"></label><input data-f="a" placeholder="إجابتك أو توقعك" maxlength="200" value="${E(f.a)}"></div>
+  <input data-f="n" style="width:100%;margin-top:8px" placeholder="📝 ملاحظة قصيرة مع الرهان (اختياري)" maxlength="100" value="${E(f.n)}">
+  <p id="pv">${preview()}</p><div class="row"><button class="go" data-a="send">${x&&!del?'عدّل رهاني':'ابعت مشاركتك'}</button>${(x&&!del)||(bet&&bet.sig&&!x)?'<button class="bad" data-a="drop">احذف رهاني</button>':''}</div>`;
+}
+f.c=localStorage.getItem('oddspitch_card')||'';
+let OPEN=-1;const INFO=['توقع حظ مباشر، أمان أعلى','لقطة حظ فيها لفة خفيفة','تحط جزء من رصيدك حسب الأودز','مخاطرة عالية ومكسب تقيل','أصعب توقع وأعلى معامل'];
+const levels=()=>S.tiers.map((t,n)=>`<div class="box" style="border:2px solid ${COL[n]}"><button data-a="lvl" data-i="${n}" style="width:100%;color:${COL[n]};font-size:22px;font-weight:900">${badge(n)} ${E(t.name)} <small dir="ltr">${t.min}x – ${t.max}x</small> ${OPEN===n?'▲':'▼'}</button><div ${OPEN===n?'':'hidden'}><p>${INFO[n]}</p><div class="list">${S.ch.filter(h=>h.t===n).map(h=>`<div class="ch" style="--c:${COL[n]}">${E(h.q)}<b>${h.m}x</b></div>`).join('')||'<small>مفيش تحديات في المستوى ده</small>'}</div></div></div>`).join('');
+// ألقاب من آخر نتايج اللاعب
+function title(p){const h=S.log.flatMap(g=>g.rows).filter(r=>r.n===p.name&&r.won!==undefined).map(r=>!!r.won),run=v=>{const i=h.indexOf(!v);return i<0?h.length:i},risk=p.bets?p.risk/p.bets:0,n=p.win+p.loss;
+if(!n)return['🪑 حبيس الدكة','لسه ما لعبش'];if(run(true)>=3)return['🎩 صاحب الهاتريك','3 جولات مكسب ورا بعض'];if(run(false)>=3)return['🥅 عقدة العارضة','3 جولات خسارة ورا بعض'];
+if(h[0]&&h[1]===false&&h[2]===false)return['🔄 ملك الريمونتادا','كسب بعد خسارتين'];if(n>=5&&p.win/n>=.7)return['🎯 القناص','كسبان 70% أو أكتر'];if(n>=3&&risk>=2.8)return['🎲 مقامر الدقيقة 90','بيحب الأودز العالية'];
+if(n>=3&&risk<=1.6)return['🚌 ركن الأتوبيس','بيلعب دفاع وأودز قليلة'];return['⚽ لاعب وسط','لسه بيثبت نفسه']}
+const tag=p=>{const t=title(p);return `<small title="${t[1]}"> ${t[0]}</small>`};
+const weekStart=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()+1)%7);return d.getTime()};
+const score=(name,from,to)=>S.log.filter(g=>g.at>=from&&g.at<to).flatMap(g=>g.rows).filter(r=>r.n===name).reduce((t,r)=>t+num(r.d),0);
+// أول جولة في الأسبوع: تدفع مكافآت الأسبوع اللي فات وتعمل قرعة جديدة
+function duels(){const w=weekStart();if(S.duels&&S.duels.w===w)return;const rows=[],by=id=>S.players.find(p=>p.id===id);
+if(S.duels&&S.cfg.wk)for(const[a,b]of S.duels.pairs){const x=by(a),y=by(b);if(!x||!y)continue;const sx=score(x.name,S.duels.w,w),sy=score(y.name,S.duels.w,w);if(sx===sy)continue;const z=sx>sy?x:y,old=z.bal;z.bal+=S.cfg.wk;z.profit+=S.cfg.wk;rows.push({n:z.name,c:'⚔️ مواجهة الأسبوع',t:`كسب مواجهة ${x.name} ضد ${y.name}`,d:S.cfg.wk,a:old,z:z.bal})}
+if(rows.length)S.log.unshift({r:S.round,rows});const l=live().map(p=>p.id).sort(()=>Math.random()-.5),pairs=[];while(l.length>1)pairs.push([l.pop(),l.pop()]);S.duels={w,pairs}}
+const duelBox=()=>{if(!S.duels||!S.cfg.wk||S.duels.w!==weekStart())return '';const by=id=>S.players.find(p=>p.id===id),side=p=>`${E(p.name)} <b dir="ltr">${score(p.name,S.duels.w,Infinity)}</b>`;
+return `<div class="box"><h3>⚔️ مواجهات الأسبوع <small>الأعلى نقاط ياخد +${S.cfg.wk}</small></h3>${S.duels.pairs.map(([a,b])=>by(a)&&by(b)?`<div>${side(by(a))} × ${side(by(b))}</div>`:'').join('')}</div>`};
+const isGold=()=>S.cfg.gold>0&&S.round%S.cfg.gold===0;
+const picks=g=>g.picks?`<p><b>📊 اللعيبة اختارت إيه</b></p>${g.picks.map(x=>`<div>${E(x.q)}: اختاره ${num(x.n)}، كسب منهم ${num(x.w)}</div>`).join('')}`:'';
+const hunt=()=>{const k=S.open&&S.cfg.bounty&&S.players.find(p=>p.id===S.open.king);return k?`<div class="box sp">👑 <b>صيد المتصدر:</b> ${k.id===ME?'إنت المتصدر، خد بالك! لو خسرت الجولة دي، كل اللي كسب فيها ياخد':'المطلوب '+E(k.name)+'. اكسب الجولة وهو يخسرها وخد'} <b>+${S.cfg.bounty}</b></div>`:''};
+function play(){const o=S.open;return (o&&isGold()?'<div class="box sp">🌟 <b>الجولة الذهبية:</b> مكسب الرهان ×1.5</div>':'')+hunt()+`${!ADMIN&&o&&S.players.some(p=>p.id===ME)?'':levels()}<div class="box ${o&&o.special?'sp':''}">${!ADMIN?form(o):!o?`<div class="row"><label>البداية <input type="datetime-local" id="t1"></label><label>النهاية <input type="datetime-local" id="t2"></label><button class="go" data-a="start">ابدأ الجولة ${S.round+1} (+${S.cfg.bonus})</button><button class="sp" data-a="special">⭐ جولة تحدي خاص</button>${S.undo?'<button data-a="undo">تراجع عن آخر تسوية</button>':''}</div>`:`<h3>الجولة ${S.round} ${o.special?`⭐ تحدي إجباري: مستوى ${S.cfg.spTier}+ ورهان ${S.cfg.spPct}% على الأقل`:''}</h3>
+${inbox()}<div class="row"><select data-f="p">${opt('','اختار لاعب',f.p)}${live().map(p=>opt(p.id,`${p.name} (${p.bal})`,f.p)).join('')}</select><select data-f="h">${opt('','اختار التحدي',f.h)}${S.ch.map(h=>opt(h.id,`${h.q} (${h.m}x)`,f.h)).join('')}</select><select data-f="c">${opt('','بدون كارت',f.c)}${S.cards.filter(c=>c.on).map(c=>opt(c.id,c.icon+' '+c.name,f.c)).join('')}</select>${S.cards.some(c=>c.id===f.c&&c.on&&c.tg)?`<select data-f="g">${opt('','اختار الخصم',f.g)}${live().map(p=>opt(p.id,p.name,f.g)).join('')}</select>`:''}<label>الرهان <input type="number" data-f="s" value="${f.s}" style="width:110px"></label>${[25,50,100].map(n=>`<button data-a="quick" data-i="${n}">${n===100?'كله':n+'%'}</button>`).join('')}<input data-f="n" placeholder="📝 ملاحظة" maxlength="100" value="${E(f.n)}"><button class="go" data-a="bet">سجّل الرهان</button></div>
+${[...new Set(Object.values(o.bets).map(b=>b.h))].map(h=>`<div class="row box"><b>${E(Object.values(o.bets).find(b=>b.h===h).q)}</b><button data-a="allw" data-i="${h}">✅ كلهم كسبوا</button><button data-a="alll" data-i="${h}">❌ كلهم خسروا</button></div>`).join('')}${Object.entries(o.bets).map(([id,b])=>`<div class="row box"><b>${E(S.players.find(p=>p.id===b.p).name)}</b><small>${E(b.q)} ${b.m}x، رهان ${b.s}${b.ans?' | إجابته: '+E(b.ans):''}${b.c?' '+E(b.c.icon+b.c.name):''}</small><select data-res="${id}">${opt('','⏳ جاري الانتظار',b.res)}${opt('w','✅ كسب',b.res)}${opt('l','❌ خسر',b.res)}${b.c&&b.c.fx==='extra'?opt('x','⏱️ كسب بالإضافي',b.res):''}</select>${b.c&&b.c.fx==='var'?(S.vr?`<span>📺 ${E(S.vr.q)} <b class="ok">${S.vr.m}x</b></span><select data-br="${id}">${opt('','نتيجة الاحتياطي؟',b.br)}${opt('w','✅ كسب',b.br)}${opt('l','❌ خسر',b.br)}</select>`:'<small class="bad">📺 حدد تحدي الفار من الإدارة</small>'):''}<button data-a="luck" data-i="${id}">🎲 سحب حظ</button><button data-a="unbet" data-i="${id}">حذف</button></div>`).join('')}
+<div class="row"><button class="go" data-a="settle">احسب نتائج الجولة</button><button class="a" data-a="cancel">إلغاء الجولة</button></div>`}</div>`}
+function star(){const t={};S.log.filter(g=>g.rows.some(r=>r.won!==undefined)).slice(0,3).forEach(g=>g.rows.forEach(r=>{if(r.won!==undefined)t[r.n]=(t[r.n]||0)+num(r.d)}));const [n,v]=Object.entries(t).sort((a,b)=>b[1]-a[1])[0]||[];return v>0?`<div class="box sp">⭐ نجم آخر 3 جولات: <b>${E(n)}</b> (+${v})</div>`:''}
+function board(){const key={bal:p=>p.bal,profit:p=>p.profit,risk:p=>p.bets?p.risk/p.bets:0}[sort];
+const l=S.players.filter(p=>flt==='all'||(flt==='out')===out(p)).sort((a,b)=>key(b)-key(a));
+return `${duelBox()}${week()}${star()}<div class="box"><div class="row"><button data-a="share">📋 انسخ الترتيب للواتساب</button><select data-v="flt">${opt('all','الكل',flt)}${opt('on','النشطين',flt)}${opt('out','المقصيين',flt)}</select><select data-v="sort">${opt('bal','أعلى رصيد',sort)}${opt('profit','أعلى ربح',sort)}${opt('risk','الأكثر مخاطرة',sort)}</select></div>
+${table(['#','اللاعب','الرصيد','مكافأة الجولة','الإفلاس','فوز/خسارة','الكروت','صافي اللعب'],l.map((p,i)=>`<tr><td>${i+1}</td><td>${E(p.name)}${tag(p)}</td><td><b>${p.bal}</b></td><td>${out(p)?'—':S.open?'✅ مضافة':'⏳ القادمة'}</td><td>${out(p)?'<span class="bad">مقصى</span> ':''}${p.bust}/${S.cfg.limit}</td><td>${p.win}/${p.loss}</td><td>${p.used}</td><td class="${p.profit<0?'bad':'ok'}" dir="ltr">${p.profit}</td></tr>`))}${waiting().map(x=>`<p class="sp">⏳ ${E(x.a)} (في انتظار الانضمام)</p>`).join('')}${l.length?'':'<p>مفيش لاعبين هنا. ضيف من تبويب الإدارة.</p>'}</div>`}
+const logList=()=>S.log.map(g=>`<div class="box"><h3>الجولة ${g.r}${g.sp?' ⭐':''}</h3>${table(['اللاعب','الكارت','الحسبة','التغيير','قبل ← بعد'],g.rows.map(r=>`<tr><td>${E(r.n)}</td><td>${E(r.c)}</td><td dir="ltr">${E(r.t)}</td><td dir="ltr" class="${r.d<0?'bad':'ok'}">${num(r.d)}</td><td>${num(r.a)} ← ${num(r.z)}</td></tr>`))}${picks(g)}</div>`).join('')||'<div class="box">السجل فاضي. ابدأ أول جولة.</div>';
+const history=()=>'<h2>📜 السجل العام</h2>'+(AC||ADMIN?'':'<button class="go" data-a="nav" data-i="play">دخول / حساب جديد</button>')+logList();
+const LBL={start:'بدأ جولة',special:'بدأ جولة تحدي خاص',settle:'حسب النتائج',cancel:'لغى الجولة',undo:'تراجع عن تسوية',addch:'ضاف تحدي',delch:'حذف تحدي',add:'ضاف لاعب',adj:'عدّل رصيد',heal:'صفّر إفلاس',del:'حذف لاعب',accept:'قبل رهان',reject:'رفض رهان',yesjoin:'وافق على لاعب',nojoin:'رفض لاعب',reset:'ماتش جديد',import:'استورد بيانات'};let act='';
+function alog(){const o=S.open;return `<div class="box"><h3>الجولة الحالية</h3>${o?live().map(p=>{const e=EN.filter(x=>x.o===o.id&&x.p===p.id&&x.h!=='__del'),b=Object.values(o.bets).filter(b=>b.p===p.id);return `<div class="box"><b>${E(p.name)}</b> ${!e.length&&!b.length?'⬜ ما لعبش':''}${b.map(b=>`<div>✅ ${E(b.q)} — ${b.s}${b.c?' '+E(b.c.name):''}</div>`).join('')}${e.filter(x=>!o.bets[p.id+'_'+x.k]).map(x=>`<div>⏳ ${E((S.ch.find(h=>h.id===x.h)||{}).q||'')} — ${num(x.s)}</div>`).join('')}</div>`}).join(''):'مفيش جولة مفتوحة'}</div><div class="box"><h3>أفعالي كأدمن</h3>${(S.alog||[]).map(l=>`<div>${E(new Date(num(l.t)).toLocaleString('ar-EG'))} — ${E(l.a)}</div>`).join('')||'لسه مفيش'}</div>`}
+const inp=(k,i,key,v,type='number')=>`<input type="${type}" step="any" data-e="${k}" data-i="${i}" data-k="${key}" value="${E(v)}">`;
+function studio(){const c=S.cfg;return `${S.open?'<div class="box sp">التعديل مقفول لحد ما الجولة تخلص أو تتلغي.</div>':''}
+<div class="box"><h3>التحديات</h3><div class="row"><input id="q" placeholder="نص التحدي" maxlength="200"><select id="qt">${S.tiers.map((t,i)=>opt(i,t.name,0)).join('')}</select><input id="qm" type="number" step="0.1" placeholder="Odds" style="width:90px"><label><input type="checkbox" id="qs">🚨 طارئ</label><label>يقفل (اختياري) <input type="datetime-local" id="qe"></label><button class="go" data-a="addch">ضيف التحدي</button></div>${S.ch.map(h=>`<div class="row box"><span>${E(h.q)} — ${E(S.tiers[h.t].name)} <b>${h.m}x</b></span><button data-a="delch" data-i="${h.id}">احذف</button></div>`).join('')}</div>
+<div class="box"><h3>📺 تحدي الفار الاحتياطي</h3><div class="row"><input id="vq" placeholder="نص التحدي الاحتياطي" maxlength="200" value="${E(S.vr?S.vr.q:'')}"><input id="vm" type="number" step="0.1" placeholder="Odds" value="${S.vr?S.vr.m:''}" style="width:90px"><button class="go" data-a="addvar">احفظ تحدي الفار</button></div>${S.vr?`<p>الحالي: ${E(S.vr.q)} <b class="ok">${S.vr.m}x</b></p>`:'<p><small>لسه مفيش تحدي للفار</small></p>'}</div>
+<div class="box"><h3>الاقتصاد</h3><div class="row">${[['start','رصيد البداية'],['bonus','مكافأة الجولة'],['limit','حد الإفلاس'],['spTier','أقل مستوى للتحدي'],['spPct','أقل رهان للتحدي %'],['pm','معامل أسعار الكروت'],['sb','مكافأة 3 مكاسب ورا بعض'],['ud','دعم صاحب أقل رصيد'],['bounty','مكافأة صيد المتصدر (0 = إلغاء)'],['wk','مكافأة مواجهة الأسبوع (0 = إلغاء)'],['gold','جولة ذهبية كل كام جولة (0 = إلغاء)']].map(a=>`<label>${a[1]} ${inp('cfg',0,a[0],c[a[0]])}</label>`).join('')}</div></div>
+<div class="box"><h3>اللاعبين</h3><div class="row"><input id="name" placeholder="اسم اللاعب" maxlength="40"><button class="go" data-a="add">ضيف لاعب</button></div>
+${S.players.map(p=>`<div class="row box"><b>${E(p.name)}</b><span>${p.bal} PTS</span><input type="number" id="d${p.id}" placeholder="+/-" style="width:80px"><input id="w${p.id}" placeholder="سبب التعديل"><button data-a="adj" data-i="${p.id}">عدّل الرصيد</button><button data-a="resetpin" data-i="${p.id}">🔐 رمز جديد</button><button data-a="heal" data-i="${p.id}">صفّر الإفلاس</button><button data-a="del" data-i="${p.id}">احذف</button></div>`).join('')}</div>
+<div class="box"><h3>المستويات</h3>${table(['الاسم','أقل','أعلى'],S.tiers.map((t,i)=>`<tr><td><input data-e="tiers" data-i="${i}" data-k="name" value="${E(t.name)}" style="width:180px"></td><td>${inp('tiers',i,'min',t.min)}</td><td>${inp('tiers',i,'max',t.max)}</td></tr>`))}</div>
+<div class="box"><h3>الكروت</h3>${table(['رمز','اسم','الوصف','سعر','×ربح','×خسارة','حد','قيمة','مستويات','مفعّل',''],S.cards.map((x,i)=>`<tr>${['icon','name','desc','price','w','l','cap','v','tiers'].map(k=>`<td>${inp('cards',i,k,x[k],['icon','name','desc','tiers'].includes(k)?'text':'number')}</td>`).join('')}<td><input type="checkbox" data-e="cards" data-i="${i}" data-k="on" ${x.on?'checked':''}></td><td><button data-a="up" data-i="${i}">⬆</button></td></tr>`))}<button data-a="newcard">ضيف كارت</button></div>
+<div class="box"><h3>نسخة احتياطية JSON</h3><textarea id="json" aria-label="JSON"></textarea><div class="row"><button data-a="backup">⬇️ نزّل نسخة احتياطية</button><button data-a="adminpin">🔐 غيّر رمز صاحب اللعبة</button><button data-a="export">صدّر وانسخ</button><button data-a="import">استورد من المربع</button><button class="bad" data-a="reset">ابدأ ماتش جديد</button></div></div>`}
+function welcome(){const v=[$('#jn')?.value||'',$('#jp')?.value||''];
+$('#app').innerHTML=`<div style="max-width:460px;margin:4vh auto;text-align:center"><header style="justify-content:center">${shield}<div><h1>ماتش أوف أودز</h1><small dir="ltr">ODDSPITCH</small></div></header>
+<div class="box" style="display:flex;flex-direction:column;gap:14px"><h3>أهلًا بيك 👋</h3><input id="jn" placeholder="اسمك" maxlength="40"><input id="jp" type="password" placeholder="الرمز السري (4 خانات على الأقل)"><button class="go" data-a="login">دخول</button><button data-a="join">أنا جديد، اعمل حساب</button></div>
+<div class="row" style="justify-content:center"><button data-a="help">؟ إيه اللعبة دي</button><button data-a="admin">👑 صاحب اللعبة</button></div></div>`;
+$('#jn').value=v[0];$('#jp').value=v[1]}
+function render(){if(!AC&&!ADMIN)return welcome();reveal();const h=location.hash.slice(1),V={alog,play,shop,me,table:board,log:history,studio},v=V[h]&&(ADMIN||!['studio','alog'].includes(h))?h:'log';
+$('#app').innerHTML=`<header>${shield}<div><h1>ماتش أوف أودز</h1><small dir="ltr">ODDSPITCH</small></div><button style="margin-inline-start:auto" data-a="help" aria-label="شرح اللعبة">؟</button><button data-a="admin">${ADMIN?'👑 صاحب اللعبة (خروج)':'🔑 دخول صاحب اللعبة'}</button></header><div class="box" id="cd"></div><div class="box row"><span>البداية <b class="ok">${S.cfg.start}</b></span> | <span>كل جولة <b class="ok">+${S.cfg.bonus}</b></span> | <span>الإقصاء بعد <b class="bad">${S.cfg.limit}</b> إفلاسات</span> | <span style="color:var(--y)">⭐ جولات التحدي الخاص إجبارية للجميع</span></div>
+<nav class="row">${[['log','السجل العام'],['play','الملعب'],['shop','المتجر'],['me','سجلي'],['table','الترتيب'],['alog','سجل الأدمن'],['studio','الإدارة']].filter(a=>ADMIN||!['studio','alog'].includes(a[0])).map(a=>`<button class="${v===a[0]?'on':''}" data-a="nav" data-i="${a[0]}">${a[1]}</button>`).join('')}</nav>${requests()}${urgent()}${V[v]()}`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,i=b.dataset.i,p=S.players.find(x=>x.id===i);
+if(a==='nav'){location.hash=i;return}
+if(a==='buy'){sb.rpc('buy',{t:AC.token,card:i}).then(r=>{toast(r.error?'⚠️ الطلب متبعتش':'🛒 طلب الشراء اتبعت');loadEntries()});return}
+if(a==='pick'){const e=EN.find(x=>x.id===ME+'_'+S.open.id+'_'+i&&x.h!=='__del'),[an,n]=String(e&&e.a||'').split('📝 ');Object.assign(f,{a:an.trim(),n:n||''},e?{c:e.c||localStorage.getItem('oddspitch_card')||'',g:e.g,s:e.s}:{})}
+act=LBL[a]||'';
+if(a==='yesjoin'||a==='nojoin'){if(ADMIN)approve(i,a==='yesjoin');return}
+if(a==='share'){const t=[...S.players].sort((a,b)=>b.bal-a.bal).map((p,n)=>`${n+1}. ${p.name}: ${p.bal}`).join('\n');navigator.clipboard.writeText('🏆 ترتيب ماتش أوف أودز\n'+t).then(()=>toast('اتنسخ'),()=>toast('المتصفح منع النسخ'));return}
+if(a==='lvl'){OPEN=OPEN===+i?-1:+i;return render()}
+if(a==='quick'){const p=S.players.find(x=>x.id===(ADMIN?f.p:ME));if(!p)return toast('اختار لاعب الأول');const used=Object.entries(S.open.bets).filter(([k,b])=>b.p===p.id&&b.h!==f.h).reduce((t,[k,b])=>t+b.s,0);f.s=Math.max(0,Math.floor((p.bal-used)*i/100));return render()}
+if(a==='chpin'){newPin();return}
+if(a==='resetpin'){if(!ADMIN)return;ask('تعمل رمز مؤقت جديد للاعب ده؟',async()=>{const r=await sb.rpc('reset_pin',{p:PIN,pid:i});popup(`<h3>الرمز المؤقت</h3><p>${r.error?E(r.error.message):E(r.data)}</p><form method="dialog"><button>تمام</button></form>`)});return}
+if(a==='backup'){const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([JSON.stringify({...S,undo:null})],{type:'application/json'}));l.download='oddspitch-'+new Date().toISOString().slice(0,10)+'.json';l.click();return}
+if(a==='adminpin'){const d=popup(`<h3>رمز جديد (8 خانات على الأقل)</h3><p><input id="ap" type="password"></p><div class="row"><button class="go" id="as">حفظ</button><button onclick="this.closest('dialog').close()">إلغاء</button></div><p class="bad" id="ae"></p>`);d.querySelector('#as').onclick=async()=>{const v=d.querySelector('#ap').value.trim(),r=await sb.rpc('change_admin_pin',{p:PIN,newpin:v});if(r.data!==true){d.querySelector('#ae').textContent='ما اتغيرش: لازم 8 خانات من غير |';return}PIN=v+'|'+DV;sessionStorage.setItem('oddspitch_pin',PIN);d.close();toast('✅ الرمز اتغير')};return}
+if(a==='help'){help();return}
+if(a==='out'){localStorage.removeItem('oddspitch_acc');location.reload();return}
+if(a==='admin'){toggleAdmin();return}
+if(a==='card'){f.c=f.c===i?'':i;f.g='';localStorage.setItem('oddspitch_card',f.c);return render()}
+if(a==='pick'){f.h=i;return render()}
+if(a==='join'){join(true);return}
+if(a==='login'){join(false);return}
+if(a==='notme'){localStorage.removeItem('oddspitch_me');return render()}
+if(a==='drop')return ask('تحذف رهانك؟',async()=>{if(S.open&&await put({ch_id:f.h,stake:0,card_id:'',target_id:'',stake:0,answer:''}))toast('اتبعت طلب الحذف')});
+if(a==='send'){window.send&&window.send();return}
+if(!ADMIN)return;
+if(a==='allw'||a==='alll'){if(!ADMIN)return;Object.values(S.open.bets).filter(b=>b.h===i).forEach(b=>b.res=a==='allw'?'w':'l');return commit()}
+if(a==='send'){const h=S.ch.find(h=>h.id===f.h);if(h&&h.end&&Date.now()>h.end)return toast('⛔ التحدي ده قفل')}
+if(a==='accept')return accept(+i);
+if(a==='reject'){const x=pend()[+i];if(x){(S.open.rej=S.open.rej||[]).push(x.id+sig(x));commit()}return}
+if(S.open&&['add','adj','heal','del','up','newcard','import','reset'].includes(a))return toast('خلّص الجولة الحالية الأول');
+if(a==='addch'){const q=$('#q').value.trim(),n=+$('#qt').value,m=num($('#qm').value),t=S.tiers[n];if(!q||m<t.min||m>t.max)return toast(`اكتب التحدي وأودز بين ${t.min} و ${t.max}`);const end=Date.parse($('#qe').value)||0;S.ch.push({id:uid(),q:end?q+' (يقفل '+new Date(end).toLocaleString('ar-EG',{weekday:'short',hour:'numeric',minute:'2-digit'})+')':q,t:n,m,sp:$('#qs').checked,end});S.undo=null;commit()}
+else if(a==='addvar'){const q=$('#vq').value.trim(),m=num($('#vm').value);if(!q||m<1)return toast('اكتب تحدي الفار وأودز 1 أو أكتر');S.vr={q,m};S.undo=null;commit();toast('✅ اتحفظ تحدي الفار')}
+else if(a==='delch'){S.ch=S.ch.filter(h=>h.id!==i);S.undo=null;commit()}
+else if(a==='card'){f.c=f.c===i?'':i;render()}
+else if(a==='start')start(false);else if(a==='special')start(true);
+else if(a==='bet')addBet();else if(a==='settle')settle();
+else if(a==='unbet'){delete S.open.bets[i];commit()}
+else if(a==='luck'){const x=S.open.bets[i];if(x.res)return toast('النتيجة متحددة بالفعل');x.res=Math.random()<.95/x.m?'w':'l';commit()}
+else if(a==='cancel')ask('تلغي الجولة وتسحب المكافأة؟',()=>{const b=JSON.parse(S.open.before);S.players.forEach(p=>{if(b.some(q=>q.id===p.id&&q.bust<S.cfg.limit))p.bal=Math.max(0,p.bal-S.cfg.bonus-(S.open.ud===p.id?S.cfg.ud:0))});S.round--;S.open=null;commit();absorb()});
+else if(a==='undo')ask('ترجع للحالة قبل آخر تسوية؟ (أي تعديل بعدها هيتلغي)',()=>{S=JSON.parse(S.undo);commit()});
+else if(a==='add'){const n=$('#name').value.trim();if(!n||S.players.some(x=>x.name===n))return toast('اكتب اسم جديد غير مكرر');S.players.push({id:uid(),name:n,bal:S.cfg.start,bust:0,win:0,loss:0,used:0,profit:0,risk:0,bets:0});S.undo=null;commit()}
+else if(a==='adj'){const d=Math.round(num($('#d'+i).value)),why=$('#w'+i).value.trim();if(!d||!why)return toast('اكتب القيمة والسبب');const old=p.bal;setBal(p,old+d);S.log.unshift({r:S.round,rows:[{n:p.name,c:'تعديل إداري',t:why,d:p.bal-old,a:old,z:p.bal}]});S.undo=null;commit()}
+else if(a==='heal')ask(`تصفّر إفلاسات ${p.name}؟`,()=>{p.bust=0;S.undo=null;commit()});
+else if(a==='del')ask(`تحذف ${p.name}؟`,()=>{(S.removed=S.removed||[]).push(i);S.players=S.players.filter(x=>x.id!==i);S.undo=null;commit()});
+else if(a==='up'&&+i){const n=+i;[S.cards[n-1],S.cards[n]]=[S.cards[n],S.cards[n-1]];S.undo=null;commit()}
+else if(a==='newcard'){S.cards.push({id:uid(),icon:'⭐',name:'كارت جديد',price:100,w:1,l:1,wb:0,lp:0,tiers:'12345',cap:0,on:false});S.undo=null;commit()}
+else if(a==='export'){const t=$('#json');t.value=JSON.stringify({...S,undo:null});t.select();(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(()=>toast('اتنسخ'),()=>toast('انسخ النص من المربع يدويًا'))}
+else if(a==='import'){let n;try{n=check(JSON.parse($('#json').value));if(n.open)throw 0;n.undo=null}catch(err){return toast('ملف JSON غير صالح أو فيه جولة مفتوحة')}ask('تستبدل كل البيانات الحالية؟',()=>{S=n;commit()})}
+else if(a==='reset')ask('تمسح السجل وترجع أرصدة اللاعبين للبداية؟',()=>{S.players.forEach(x=>Object.assign(x,{bal:S.cfg.start,bust:0,win:0,loss:0,used:0,profit:0,risk:0,bets:0}));S.round=0;S.log=[];S.undo=null;commit()})});
+document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
+if(t.hasAttribute('data-me')){if(t.value)localStorage.setItem('oddspitch_me',t.value);return render()}
+if(d.f){f[d.f]=t.value;if(d.f==='c')return render();if(d.f==='g'&&$('#pv'))$('#pv').innerHTML=preview();return}
+if(d.v){d.v==='flt'?flt=t.value:sort=t.value;return render()}
+if(!ADMIN)return;
+if(d.br){S.open.bets[d.br].br=t.value;return commit()}
+if(d.res){S.open.bets[d.res].res=t.value;return commit()}
+if(!d.e)return;if(S.open){toast('خلّص الجولة الحالية الأول');return render()}
+const o=d.e==='cfg'?S.cfg:S[d.e][+d.i];let v=t.type==='checkbox'?t.checked:t.value;
+if(t.type==='number'){if(v===''||+v<0){toast('قيمة غير صالحة');return render()}v=+v}
+o[d.k]=v;check(S);S.undo=null;commit()});
+document.addEventListener('input',e=>{const k=e.target.dataset.f;if(k)f[k]=e.target.value;if(k&&$('#pv'))$('#pv').innerHTML=preview()});
+addEventListener('hashchange',render);addEventListener('keydown',e=>{if(e.key!=='Enter')return;const t=e.target.id;if(t==='op')$('#ok').click();else if(t==='jn'||t==='jp')join(false)});render();connect();
+</script></body></html>
